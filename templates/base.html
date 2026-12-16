@@ -1,0 +1,467 @@
+﻿<!DOCTYPE html>
+{% load static %}
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#166534">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="OncoSync - Clinical case records">
+  <title>{% block title %}OncoSync{% endblock %}</title>
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32x32.png' %}">
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'icons/favicon-16x16.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'icons/apple-touch-icon.png' %}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+              950: '#052e16',
+            }
+          },
+          fontFamily: {
+            sans: ['"Source Sans 3"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['"DM Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    body { font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif; }
+    .font-display { font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; }
+    .form-input {
+      display: block; width: 100%; border-radius: 0.5rem;
+      border: 1px solid #d1d5db; padding: 0.625rem 0.875rem;
+      font-size: 0.95rem; line-height: 1.5; color: #111827;
+      background-color: #fff; transition: border-color .15s, box-shadow .15s;
+    }
+    .form-input:focus {
+      outline: none; border-color: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+    }
+    .form-input::placeholder { color: #9ca3af; }
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      background-color: #166534; color: #fff; font-weight: 600;
+      padding: 0.7rem 1.25rem; border-radius: 0.5rem; font-size: 0.95rem;
+      transition: background-color .15s, transform .05s; border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary:hover { background-color: #14532d; }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      background-color: #fff; color: #166534; font-weight: 600;
+      padding: 0.7rem 1.25rem; border-radius: 0.5rem; font-size: 0.95rem;
+      border: 1px solid #bbf7d0; cursor: pointer; transition: background-color .15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-secondary:hover { background-color: #f0fdf4; }
+    .btn-danger {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      background-color: #fff; color: #b91c1c; font-weight: 600;
+      padding: 0.6rem 1rem; border-radius: 0.5rem; font-size: 0.875rem;
+      border: 1px solid #fecaca; cursor: pointer; transition: background-color .15s;
+    }
+    .btn-danger:hover { background-color: #fef2f2; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 0.875rem; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .badge { display: inline-flex; align-items: center; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.01em; }
+    .badge-breast { background: #fce7f3; color: #9d174d; }
+    .badge-thyroid { background: #dbeafe; color: #1e40af; }
+    .field-label { display: block; font-size: 0.85rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem; font-family: 'DM Sans', sans-serif; }
+    .field-error { color: #b91c1c; font-size: 0.8rem; margin-top: 0.25rem; }
+    /* marker pin */
+    .marker-pin {
+      position: absolute; width: 28px; height: 28px; transform: translate(-50%, -100%);
+      cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); z-index: 10;
+    }
+    .marker-pin .pin-dot {
+      width: 28px; height: 28px; background: #dc2626; border: 3px solid #fff;
+      border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .marker-pin .pin-dot span {
+      transform: rotate(45deg); color: #fff; font-size: 11px; font-weight: 700;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .marker-pin.active .pin-dot { background: #166534; width: 32px; height: 32px; }
+    .image-panel { position: relative; display: inline-block; width: 100%; }
+    .image-panel img { width: 100%; height: auto; display: block; border-radius: 0.5rem; }
+    .marker-layer { position: absolute; inset: 0; cursor: crosshair; }
+    .marker-layer.view-only { cursor: default; }
+
+    /* Toast notifications */
+    .toast-container {
+      position: fixed;
+      top: 4.5rem;
+      right: 1rem;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      width: min(24rem, calc(100vw - 2rem));
+      pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08), 0 4px 10px rgba(0,0,0,0.04);
+      backdrop-filter: blur(6px);
+      /* start hidden for pop-in */
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      transition: opacity 220ms ease, transform 220ms ease, max-height 220ms ease, margin 220ms ease, padding 220ms ease;
+      max-height: 200px;
+      overflow: hidden;
+    }
+    .toast.toast-show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .toast.toast-hide {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      max-height: 0;
+      margin-top: -0.6rem;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+    }
+    .toast-icon {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-top: 0.1rem;
+    }
+    .toast-body { flex: 1; min-width: 0; }
+    .toast-label {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.15rem;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .toast-message {
+      font-size: 0.875rem;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+    .toast-close {
+      flex-shrink: 0;
+      color: inherit;
+      opacity: 0.6;
+      background: none;
+      border: none;
+      padding: 0.15rem;
+      cursor: pointer;
+      border-radius: 0.25rem;
+      line-height: 0;
+    }
+    .toast-close:hover { opacity: 1; background: rgba(0,0,0,0.04); }
+
+    .toast-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .toast-info    { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .toast-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .toast-danger  { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    @media print {
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #d1d5db; }
+      body { background: #fff !important; }
+      .print-break { page-break-before: always; }
+      .toast-container { display: none !important; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full bg-stone-50 text-gray-900 antialiased">
+  <!-- Toast container -->
+  <div id="toast-container" class="toast-container no-print" aria-live="polite" aria-atomic="false" style="top: calc(env(safe-area-inset-top, 0px) + 4.5rem);"></div>
+
+  <!-- Django messages payload (rendered as toasts by JS) -->
+  {% if messages %}
+    <div id="django-messages" class="hidden" aria-hidden="true">
+      {% for message in messages %}
+        <div data-toast data-level="{{ message.tags|default:'info' }}" data-message="{{ message|escape }}"></div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="min-h-full flex flex-col">
+    <!-- Top bar -->
+    <header class="bg-brand-900 text-white no-print fixed top-0 left-0 right-0 z-40 shadow-md" style="top: 0;">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex h-12 sm:h-14 items-center justify-between gap-4">
+          <a href="{% url 'case_list' %}" class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-brand-700 border border-brand-500 flex items-center justify-center flex-shrink-0">
+              <svg class="w-4 h-4 text-brand-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 3c-4.5 0-8 3.5-8 8 0 5.5 8 10 8 10s8-4.5 8-10c0-4.5-3.5-8-8-8z"/>
+                <circle cx="12" cy="11" r="2.5" fill="currentColor" stroke="none"/>
+              </svg>
+            </div>
+            <span class="font-display font-bold text-lg tracking-tight text-white">OncoSync</span>
+          </a>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            {% if user.is_authenticated %}
+              <nav class="hidden sm:flex items-center gap-1">
+                <a href="{% url 'case_list' %}" class="px-3 py-2 rounded-md text-sm font-medium text-brand-100 hover:bg-brand-800 hover:text-white transition-colors">Cases</a>
+                <a href="{% url 'case_create' %}" class="px-3 py-2 rounded-md text-sm font-medium bg-brand-700 text-white hover:bg-brand-600 transition-colors">+ New</a>
+                {% if user.is_superuser %}
+                  <a href="{% url 'user_management' %}" class="px-3 py-2 rounded-md text-sm font-medium text-brand-100 hover:bg-brand-800 hover:text-white transition-colors">Users</a>
+                {% endif %}
+              </nav>
+              <form method="post" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="text-sm text-brand-200 hover:text-white px-2 py-1.5 rounded hover:bg-brand-800 transition-colors">Sign out</button>
+              </form>
+              <button id="install-pwa-btn" class="text-sm text-brand-200 hover:text-white px-2 py-1.5 rounded hover:bg-brand-800 transition-colors" title="Install OncoSync" onclick="installPWA()">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v16c0 2.8 2.2 5 5 5h16c2.8 0 5-2.2 5-5V4c0-2.8-2.2-5-5-5H5c-2.8 0-5 2.2-5 5z"/><path d="M17 17l-5 5M12 12l-5 5"/></svg>
+                Install App
+              </button>
+            {% else %}
+              <a href="{% url 'login' %}" class="text-sm font-medium text-brand-100 hover:text-white">Sign in</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="flex flex-col {% if user.is_authenticated %}pt-[4rem] sm:pt-8 pb-[4rem] sm:pb-0{% else %}pt-14 sm:pt-16{% endif %}">
+      <div class="mx-auto max-w-6xl w-full flex-1 overflow-y-auto min-h-0 px-4 sm:px-6 lg:px-8 py-2 sm:py-4">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    {% if user.is_authenticated %}
+    <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-brand-900 border-t border-brand-800">
+      <div class="flex items-center justify-around px-2 py-2">
+        <a href="{% url 'case_list' %}" class="flex flex-col items-center gap-1 text-xs text-brand-300 hover:text-brand-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Cases</span>
+        </a>
+        <a href="{% url 'case_create' %}" class="flex flex-col items-center gap-1 text-xs text-brand-100 bg-brand-700 rounded-lg px-3 py-1 hover:bg-brand-600 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+          <span>New</span>
+        </a>
+        {% if user.is_superuser %}
+          <a href="{% url 'user_management' %}" class="flex flex-col items-center gap-1 text-xs text-brand-300 hover:text-brand-100 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <span>Users</span>
+          </a>
+        {% endif %}
+      </div>
+    </nav>
+    {% endif %}
+  </div>
+
+  <!-- Delete confirmation modal (replaces browser confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="fixed inset-0 bg-black bg-opacity-50 transition-opacity" onclick="closeConfirmModal()"></div>
+    <div class="fixed top-1/2 left-1/2 z-10 w-full max-w-md transform -translate-x-1/2 -translate-y-1/2 scale-100">
+      <div class="bg-white rounded-xl shadow-xl overflow-hidden">
+        <div class="p-6 border-b border-gray-100">
+          <h3 id="confirm-modal-title" class="font-display font-semibold text-gray-900 text-base">Confirm</h3>
+          <p id="confirm-modal-message" class="mt-1 text-sm text-gray-600"></p>
+        </div>
+        <div class="p-6">
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn-secondary !px-4 !py-2.5 text-sm" onclick="closeConfirmModal()">Cancel</button>
+            <button type="button" class="btn-danger !px-4 !py-2.5 text-sm" onclick="submitConfirmForm()">Delete</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <script>
+    // PWA service worker registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/service-worker.js').catch(function() {});
+      });
+    }
+    // CSRF helper for HTMX
+    document.body.addEventListener('htmx:configRequest', function(event) {
+      var token = document.querySelector('[name=csrfmiddlewaretoken]');
+      if (token) event.detail.headers['X-CSRFToken'] = token.value;
+    });
+
+    // Toast notifications
+    (function() {
+      const container = document.getElementById('toast-container');
+      const icons = {
+        success: '<svg class="toast-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
+        info:    '<svg class="toast-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7h.01M11 11h1v5h1"/></svg>',
+        warning: '<svg class="toast-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10.3 4.5l-7.4 12.8A2 2 0 004.6 20h14.8a2 2 0 001.7-2.7l-7.4-12.8a2 2 0 00-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg>',
+        danger:  '<svg class="toast-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>'
+      };
+
+      function normalizeLevel(level) {
+        level = (level || 'info').toString().toLowerCase();
+        if (level === 'error' || level === 'danger') return 'danger';
+        if (level === 'success') return 'success';
+        if (level === 'warning') return 'warning';
+        if (level === 'debug') return 'info';
+        return 'info';
+      }
+
+      function escapeHtml(s) {
+        return (s || '').replace(/[&<>"']/g, function(c) {
+          return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+        });
+      }
+
+      window.showToast = function(level, message, durationMs) {
+        if (!container) return;
+        const lvl = normalizeLevel(level);
+        const duration = typeof durationMs === 'number' ? durationMs : 2000;
+        const toast = document.createElement('div');
+        toast.className = 'toast toast-' + lvl;
+        toast.setAttribute('role', 'status');
+        toast.innerHTML =
+          (icons[lvl] || icons.info) +
+          '<div class="toast-body">' +
+            '<div class="toast-label">' + lvl + '</div>' +
+            '<div class="toast-message">' + escapeHtml(message) + '</div>' +
+          '</div>' +
+          '<button type="button" class="toast-close" aria-label="Dismiss">' +
+            '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+          '</button>';
+
+        container.appendChild(toast);
+
+        // force reflow then show (pop in)
+        toast.offsetHeight; // eslint-disable-line no-unused-expressions
+        requestAnimationFrame(function() { toast.classList.add('toast-show'); });
+
+        let removed = false;
+        function removeToast() {
+          if (removed) return;
+          removed = true;
+          toast.classList.remove('toast-show');
+          toast.classList.add('toast-hide');
+          setTimeout(function() { toast.remove(); }, 240);
+        }
+
+        const timer = setTimeout(removeToast, duration);
+        toast.querySelector('.toast-close').addEventListener('click', function() {
+          clearTimeout(timer);
+          removeToast();
+        });
+      };
+
+      // Render Django messages as toasts
+      document.addEventListener('DOMContentLoaded', function() {
+        const msgBox = document.getElementById('django-messages');
+        if (!msgBox) return;
+        const items = msgBox.querySelectorAll('[data-toast]');
+        items.forEach(function(el, i) {
+          const level = el.getAttribute('data-level') || 'info';
+          const message = el.getAttribute('data-message') || '';
+          // slight stagger so multiple messages don't pop in awkwardly
+          setTimeout(function() { window.showToast(level, message); }, i * 120);
+        });
+      });
+
+      // HTMX-triggered toasts (from HX-Trigger: {"showToast": {"level":"success","message":"..."}})
+      document.body.addEventListener('showToast', function(evt) {
+        const detail = evt.detail || {};
+        if (detail.message) window.showToast(detail.level || 'info', detail.message);
+      });
+    })();
+
+    // Confirmation modal (replaces browser confirm())
+    let confirmTarget = null;
+
+    window.openConfirmModal = function(title, message, target) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      confirmTarget = target;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    };
+
+    window.closeConfirmModal = function() {
+      confirmTarget = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    };
+
+    window.submitConfirmForm = function() {
+      if (!confirmTarget) return;
+      const isHtmx = confirmTarget.hasAttribute && confirmTarget.hasAttribute('hx-post');
+      if (isHtmx) {
+        htmx.trigger(confirmTarget, 'submit');
+      } else {
+        confirmTarget.requestSubmit();
+      }
+      closeConfirmModal();
+    };
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeConfirmModal();
+    });
+
+    // PWA install prompt handling
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('install-pwa-btn');
+
+    window.addEventListener('beforeinstallprompt', function(evt) {
+      evt.preventDefault();
+      deferredInstallPrompt = evt;
+      if (installBtn) installBtn.classList.remove('hidden');
+      setTimeout(function() {
+        window.showToast('info', 'Install OncoSync as an app', 3000);
+      }, 1500);
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.classList.add('hidden');
+      window.showToast('success', 'OncoSync installed!', 2000);
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', function() {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(function() {
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          });
+        }
+      });
+    }
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

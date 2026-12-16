@@ -1,0 +1,85 @@
+﻿{% extends "base.html" %}
+{% block title %}Select Case Type - OncoSync{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="mb-6">
+    <a href="{% url 'case_edit' case.pk %}" class="inline-flex items-center text-sm text-gray-600 hover:text-brand-700 mb-3">
+      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+      Back to patient details
+    </a>
+    <p class="text-sm font-medium text-brand-700 font-display tracking-wide uppercase">Step 2 of 3</p>
+    <h1 class="font-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Select case type</h1>
+    <p class="text-sm text-gray-600 mt-1">Choose whether this case is for <span class="font-medium text-gray-800">Breast</span> or <span class="font-medium text-gray-800">Thyroid</span>.</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="mb-6 grid grid-cols-3 gap-2 text-xs font-medium font-display">
+    <div class="rounded-lg border border-brand-200 bg-brand-50 text-brand-800 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-brand-600">Step 1</span>
+      Patient &amp; Plans
+      <span class="block text-[10px] text-brand-700 mt-0.5">Done</span>
+    </div>
+    <div class="rounded-lg border border-brand-200 bg-brand-50 text-brand-800 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-brand-600">Step 2</span>
+      Select Case Type
+    </div>
+    <div class="rounded-lg border border-gray-200 bg-white text-gray-500 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-gray-400">Step 3</span>
+      Add Markers
+    </div>
+  </div>
+
+  <div class="card p-5 sm:p-6 mb-6">
+    <div class="flex items-start gap-4">
+      <div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center flex-shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Patient</p>
+        <p class="font-display font-semibold text-gray-900 text-lg leading-tight">{{ case.patient_name }}</p>
+        <p class="text-sm text-gray-600 mt-0.5">MRN: <span class="font-mono text-gray-800">{{ case.mrn }}</span></p>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="card p-5 sm:p-6">
+      <h2 class="font-display text-lg font-semibold text-gray-900 mb-1">Case type <span class="text-red-500">*</span></h2>
+      <p class="text-sm text-gray-600 mb-5">Select one option to continue.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {% for radio in form.case_type %}
+          <label class="relative flex items-center gap-4 p-5 rounded-xl border-2 cursor-pointer transition-all has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:ring-1 has-[:checked]:ring-brand-600 border-gray-200 hover:border-brand-300 hover:bg-stone-50">
+            <div class="flex-shrink-0 mt-0.5">{{ radio.tag }}</div>
+            <div class="min-w-0">
+              <span class="block font-display font-semibold text-gray-900 text-base">{{ radio.choice_label }}</span>
+              <span class="block text-sm text-gray-500 mt-1">
+                {% if radio.choice_label == 'Breast' %}
+                  Use front, left, and right breast diagram views for placing markers.
+                {% else %}
+                  Use thyroid diagram views for placing markers.
+                {% endif %}
+              </span>
+            </div>
+          </label>
+        {% endfor %}
+      </div>
+      {% if form.case_type.errors %}<p class="field-error mt-3">{{ form.case_type.errors|striptags }}</p>{% endif %}
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+      <a href="{% url 'case_edit' case.pk %}" class="btn-secondary justify-center">Back</a>
+      <button type="submit" class="btn-primary justify-center">
+        Next: Add Markers
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

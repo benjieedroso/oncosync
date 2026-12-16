@@ -1,0 +1,15 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="42" fill="url(#g)"/>
+  <g fill="none" stroke="#ecfdf5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 42c-26 0-46 20-46 46 0 32 46 62 46 62s46-30 46-62c0-26-20-46-46-46z"/>
+    <circle cx="96" cy="88" r="14" fill="#86efac" stroke="none"/>
+    <path d="M70 92c10-22 42-22 52 0" />
+  </g>
+  <text x="96" y="160" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#dcfce7" text-anchor="middle">OncoSync</text>
+</svg>

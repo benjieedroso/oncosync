@@ -1,0 +1,200 @@
+﻿{% load static %}
+{% load case_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ case.patient_name }} - OncoSync Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { brand: { 50:'#f0fdf4',100:'#dcfce7',700:'#15803d',800:'#166534',900:'#14532d' } }, fontFamily: { sans:['"Source Sans 3"','sans-serif'], display:['"DM Sans"','sans-serif'] } } } }
+  </script>
+  <style>
+    body { font-family: 'Source Sans 3', sans-serif; color: #111827; background: #f5f5f4; }
+    .font-display { font-family: 'DM Sans', sans-serif; }
+    .marker-pin { position:absolute; width:26px; height:26px; transform:translate(-50%,-100%); }
+    .marker-pin .pin-dot { width:26px; height:26px; background:#dc2626; border:2px solid #fff; border-radius:50% 50% 50% 0; transform:rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,.35); }
+    .marker-pin .pin-dot span { transform:rotate(45deg); color:#fff; font-size:10px; font-weight:700; font-family:'DM Sans',sans-serif; }
+    .image-panel { position:relative; display:inline-block; width:100%; }
+    .image-panel img { width:100%; height:auto; display:block; border-radius:0.375rem; }
+    .marker-layer { position:absolute; inset:0; }
+    @media print {
+      body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .page { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+      .avoid-break { break-inside: avoid; }
+    }
+    @page { margin: 14mm; }
+  </style>
+</head>
+<body>
+  <div class="no-print sticky top-0 z-10 bg-brand-900 text-white px-4 py-3 flex items-center justify-between gap-4 shadow">
+    <div class="flex items-center gap-3">
+      <span class="font-display font-bold text-lg">OncoSync</span>
+      <span class="text-brand-200 text-sm hidden sm:inline">Printable case report</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="window.print()" class="bg-white text-brand-900 font-semibold px-4 py-2 rounded-md text-sm hover:bg-brand-50">Print / Save as PDF</button>
+      <button onclick="window.close()" class="text-brand-100 hover:text-white px-3 py-2 text-sm">Close</button>
+    </div>
+  </div>
+
+  <div class="page max-w-5xl mx-auto my-6 bg-white border border-gray-200 shadow-sm rounded-lg p-6 sm:p-8">
+    <!-- Report header -->
+    <div class="flex items-start justify-between gap-6 border-b-2 border-brand-800 pb-4 mb-5">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-xl bg-brand-800 flex items-center justify-center flex-shrink-0">
+          <svg class="w-7 h-7 text-brand-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 3c-4.5 0-8 3.5-8 8 0 5.5 8 10 8 10s8-4.5 8-10c0-4.5-3.5-8-8-8z"/>
+            <circle cx="12" cy="11" r="2.5" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <p class="font-display text-2xl font-bold text-brand-900 leading-tight">OncoSync</p>
+          <p class="text-xs tracking-[0.2em] uppercase text-gray-500 mt-0.5">Clinical Case Report</p>
+        </div>
+      </div>
+      <div class="text-right text-xs text-gray-600">
+        <p><span class="text-gray-500">Generated:</span> {% now "M j, Y, g:i A" %}</p>
+        <p class="mt-1"><span class="text-gray-500">Case ID:</span> #{{ case.pk }}</p>
+      </div>
+    </div>
+
+    <!-- Patient + plans summary -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div class="avoid-break">
+        <h2 class="font-display text-sm font-bold text-brand-800 uppercase tracking-wider mb-3">Patient Information</h2>
+        <table class="w-full text-sm">
+          <tr class="border-b border-gray-100">
+            <td class="py-1.5 text-gray-500 w-28">MRN</td>
+            <td class="py-1.5 font-mono font-semibold text-gray-900">{{ case.mrn }}</td>
+          </tr>
+          <tr class="border-b border-gray-100">
+            <td class="py-1.5 text-gray-500">Patient Name</td>
+            <td class="py-1.5 font-semibold text-gray-900">{{ case.patient_name }}</td>
+          </tr>
+          <tr class="border-b border-gray-100">
+            <td class="py-1.5 text-gray-500">Case Type</td>
+            <td class="py-1.5 text-gray-900">{{ case.get_case_type_display }}</td>
+          </tr>
+          <tr class="border-b border-gray-100">
+            <td class="py-1.5 text-gray-500">Date</td>
+            <td class="py-1.5 text-gray-900">{{ case.created_at|date:"F j, Y, g:i A" }}</td>
+          </tr>
+          <tr>
+            <td class="py-1.5 text-gray-500">Recorded by</td>
+            <td class="py-1.5 text-gray-900">{{ case.created_by.get_full_name|default:case.created_by.username }}</td>
+          </tr>
+        </table>
+        {% if case.clinical_notes %}
+          <div class="mt-3">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Clinical Notes</p>
+            <p class="text-sm text-gray-800 whitespace-pre-line">{{ case.clinical_notes }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="avoid-break">
+        <h2 class="font-display text-sm font-bold text-brand-800 uppercase tracking-wider mb-3">Treatment Plans</h2>
+        {% if case.plans.all %}
+          <div class="space-y-2">
+            {% for plan in case.plans.all %}
+              <div class="flex gap-2 text-sm">
+                <span class="inline-flex items-start justify-center min-w-[3.25rem] px-2 py-0.5 rounded bg-brand-800 text-white text-[10px] font-bold font-display mt-0.5">{{ plan.label }}</span>
+                <div>
+                  {% if plan.title %}<span class="font-semibold text-gray-900">{{ plan.title }}</span>{% endif %}
+                  {% if plan.details %}<div class="text-gray-700 whitespace-pre-line {% if plan.title %}mt-0.5{% endif %}">{{ plan.details }}</div>{% endif %}
+                  {% if not plan.title and not plan.details %}<span class="text-gray-400 italic">No details</span>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm text-gray-500 italic">No plans recorded.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Findings / images -->
+    <div class="border-t border-gray-200 pt-5">
+      <h2 class="font-display text-sm font-bold text-brand-800 uppercase tracking-wider mb-4">Findings &amp; Markers</h2>
+      <div class="space-y-6">
+        {% for key, cfg in image_items.items %}
+          {% with mlist=markers_by_image|get_item:key %}
+          <div class="avoid-break">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-display font-semibold text-gray-900">{{ cfg.label }}</h3>
+              <span class="text-xs text-gray-500">{{ mlist|length|default:0 }} marker{{ mlist|length|default:0|pluralize }}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+              <div class="md:col-span-3">
+                <div class="image-panel border border-gray-200 rounded-md bg-gray-50 overflow-hidden">
+                  <img src="{% static cfg.file %}" alt="{{ cfg.label }}">
+                  <div class="marker-layer">
+                    {% for m in mlist %}
+                      <div class="marker-pin" style="left:{{ m.x_percent }}%; top:{{ m.y_percent }}%;">
+                        <div class="pin-dot"><span>{{ forloop.counter }}</span></div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              <div class="md:col-span-2">
+                {% if mlist %}
+                  <table class="w-full text-xs border-collapse">
+                    <thead>
+                      <tr class="border-b border-gray-300 text-left text-gray-600">
+                        <th class="py-1.5 pr-2 w-6">#</th>
+                        <th class="py-1.5 pr-2">Finding</th>
+                        <th class="py-1.5 pr-2">Size</th>
+                        <th class="py-1.5">Grade</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for m in mlist %}
+                        <tr class="border-b border-gray-100 align-top">
+                          <td class="py-1.5 pr-2 font-semibold text-red-700">{{ forloop.counter }}</td>
+                          <td class="py-1.5 pr-2">
+                            <span class="font-medium text-gray-900">{{ m.name }}</span>
+                            {% if m.details %}<div class="text-gray-600 mt-0.5 whitespace-pre-line">{{ m.details }}</div>{% endif %}
+                          </td>
+                          <td class="py-1.5 pr-2 text-gray-700">{{ m.size|default:"—" }}</td>
+                          <td class="py-1.5 text-gray-700">{{ m.grade|default:"—" }}</td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                {% else %}
+                  <p class="text-sm text-gray-400 italic py-4">No markers recorded.</p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Footer / QR -->
+    <div class="mt-8 pt-4 border-t border-gray-200 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+      <div class="text-[10px] text-gray-500 max-w-md">
+        <p class="font-semibold text-gray-600 mb-1">OncoSync Clinical Case Report</p>
+        <p>This document is a clinical record generated for authorized medical use. Findings and plans should be interpreted by qualified healthcare professionals.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-right text-[10px] text-gray-500">
+          <p class="font-medium text-gray-600">Scan to view case</p>
+          <p class="font-mono break-all max-w-[180px]">{{ share_url }}</p>
+        </div>
+        <img src="{{ qr_data_uri }}" alt="QR code" class="w-20 h-20 border border-gray-200 rounded p-1 bg-white">
+      </div>
+    </div>
+  </div>
+
+  <p class="no-print text-center text-xs text-gray-500 pb-6">Use your browser's "Save as PDF" option in the print dialog to export this report.</p>
+</body>
+</html>

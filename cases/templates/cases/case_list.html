@@ -1,0 +1,125 @@
+﻿{% extends "base.html" %}
+{% block title %}Cases - OncoSync{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <h1 class="font-display text-2xl font-bold text-gray-900">Cases</h1>
+</div>
+
+<!-- Filters -->
+<div class="card p-3 mb-3">
+  <form method="get" class="flex flex-col sm:flex-row gap-2">
+    <div class="flex-1">
+      <label for="q" class="sr-only">Search</label>
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </span>
+        <input type="text" name="q" id="q" value="{{ q }}" placeholder="Search MRN or name"
+               class="form-input" style="padding-left: 2.75rem;">
+      </div>
+    </div>
+    <div class="sm:w-40">
+      <label for="type" class="sr-only">Type</label>
+      <select name="type" id="type" class="form-input">
+        <option value="">All types</option>
+        <option value="breast" {% if type_filter == 'breast' %}selected{% endif %}>Breast</option>
+        <option value="thyroid" {% if type_filter == 'thyroid' %}selected{% endif %}>Thyroid</option>
+      </select>
+    </div>
+    <div class="flex gap-2">
+      <button type="submit" class="btn-secondary !py-2.5">Filter</button>
+      {% if q or type_filter %}
+        <a href="{% url 'case_list' %}" class="btn-secondary !py-2.5 text-gray-600">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- List -->
+{% if cases %}
+  <!-- Desktop table -->
+  <div class="hidden md:block card overflow-hidden">
+    <div class="grid grid-cols-12 gap-4 px-5 py-3 bg-stone-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider font-display">
+      <div class="col-span-3">MRN</div>
+      <div class="col-span-4">Patient</div>
+      <div class="col-span-2">Type</div>
+      <div class="col-span-2">Created</div>
+      <div class="col-span-1 text-right">Open</div>
+    </div>
+    <ul class="divide-y divide-gray-100">
+      {% for case in cases %}
+        <li>
+          <a href="{% url 'case_detail' case.pk %}" class="block hover:bg-brand-50/40 transition-colors">
+            <div class="px-5 py-3.5 grid grid-cols-12 gap-4 items-center">
+              <div class="col-span-3">
+                <span class="font-mono text-sm text-gray-900 font-medium">{{ case.mrn }}</span>
+              </div>
+              <div class="col-span-4">
+                <span class="font-display font-semibold text-gray-900">{{ case.patient_name }}</span>
+              </div>
+              <div class="col-span-2">
+                {% if case.case_type == 'breast' %}
+                  <span class="badge badge-breast">Breast</span>
+                {% elif case.case_type == 'thyroid' %}
+                  <span class="badge badge-thyroid">Thyroid</span>
+                {% else %}
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">No type</span>
+                {% endif %}
+              </div>
+              <div class="col-span-2 text-sm text-gray-600">{{ case.created_at|date:"M j, Y" }}</div>
+              <div class="col-span-1 text-right text-brand-700 text-sm font-medium">View</div>
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <!-- Mobile cards -->
+  <div class="md:hidden space-y-3">
+    {% for case in cases %}
+      <a href="{% url 'case_detail' case.pk %}" class="card block p-4 hover:border-brand-200 hover:bg-brand-50/30 transition-colors active:bg-brand-50/50">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-display font-semibold text-gray-900 text-base leading-snug truncate">{{ case.patient_name }}</p>
+            <p class="text-xs text-gray-500 mt-1">MRN <span class="font-mono text-gray-700">{{ case.mrn }}</span></p>
+          </div>
+          <svg class="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-3">
+          <div>
+            {% if case.case_type == 'breast' %}
+              <span class="badge badge-breast">Breast</span>
+            {% elif case.case_type == 'thyroid' %}
+              <span class="badge badge-thyroid">Thyroid</span>
+            {% else %}
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">No type</span>
+            {% endif %}
+          </div>
+          <span class="text-xs text-gray-500">{{ case.created_at|date:"M j, Y" }}</span>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <p class="mt-3 text-xs text-gray-500">{{ cases|length }} case{{ cases|length|pluralize }}</p>
+{% else %}
+  <div class="card p-10 text-center">
+    <h2 class="font-display text-lg font-semibold text-gray-900">No cases</h2>
+    <p class="mt-2 text-sm text-gray-600">
+      {% if q or type_filter %}No cases match your filters.{% else %}Create your first case to get started.{% endif %}
+    </p>
+    <div class="mt-5">
+      {% if q or type_filter %}
+        <a href="{% url 'case_list' %}" class="btn-secondary">Clear filters</a>
+      {% else %}
+        <a href="{% url 'case_create' %}" class="btn-primary">New case</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

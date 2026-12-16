@@ -1,0 +1,394 @@
+﻿{% extends "base.html" %}
+{% load static %}
+{% load case_extras %}
+{% block title %}Add Markers - {{ case.patient_name }} - OncoSync{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+  <div class="mb-6">
+    <a href="{% url 'case_select_type' case.pk %}" class="inline-flex items-center text-sm text-gray-600 hover:text-brand-700 mb-3">
+      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+      Back to case type
+    </a>
+    <p class="text-sm font-medium text-brand-700 font-display tracking-wide uppercase">Step 3 of 3</p>
+    <h1 class="font-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Add markers</h1>
+    <p class="text-sm text-gray-600 mt-1">Place findings on the {{ case.get_case_type_display|lower }} diagram. You can add one or more markers, or continue without markers.</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="mb-6 grid grid-cols-3 gap-2 text-xs font-medium font-display">
+    <div class="rounded-lg border border-brand-200 bg-brand-50 text-brand-800 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-brand-600">Step 1</span>
+      Patient &amp; Plans
+      <span class="block text-[10px] text-brand-700 mt-0.5">Done</span>
+    </div>
+    <div class="rounded-lg border border-brand-200 bg-brand-50 text-brand-800 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-brand-600">Step 2</span>
+      {{ case.get_case_type_display }}
+      <span class="block text-[10px] text-brand-700 mt-0.5">Done</span>
+    </div>
+    <div class="rounded-lg border border-brand-200 bg-brand-50 text-brand-800 px-3 py-2 text-center">
+      <span class="block text-[10px] uppercase tracking-wider text-brand-600">Step 3</span>
+      Add Markers
+    </div>
+  </div>
+
+  <!-- Patient summary card -->
+  <div class="card p-5 sm:p-6 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div class="flex items-start gap-4">
+        <div class="w-10 h-10 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center flex-shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs text-gray-500 font-medium uppercase tracking-wide">Patient</p>
+          <p class="font-display font-semibold text-gray-900 text-lg leading-tight">{{ case.patient_name }}</p>
+          <p class="text-sm text-gray-600 mt-0.5">MRN: <span class="font-mono text-gray-800">{{ case.mrn }}</span>
+            <span class="text-gray-300 mx-2">|</span>
+            {{ case.get_case_type_display }}</p>
+        </div>
+      </div>
+      <div class="text-sm text-gray-600 sm:text-right">
+        <p class="text-xs text-gray-500 font-medium uppercase tracking-wide mb-1">Plans</p>
+        {% if case.plans.all %}
+          <p class="text-gray-800">{{ case.plans.count }} plan{{ case.plans.count|pluralize }} saved</p>
+        {% else %}
+          <p class="text-gray-500">No plans</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Marker workspace -->
+  <div class="card p-5 sm:p-6 mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center text-xs font-bold font-display">3</span>
+          <h2 class="font-display text-lg font-semibold text-gray-900">Findings &amp; markers</h2>
+        </div>
+        <p class="text-sm text-gray-600 mt-1 ml-9">Click on the image to place a marker, then fill in the finding details.</p>
+      </div>
+      <div class="text-xs text-gray-500 ml-9 sm:ml-0 bg-stone-50 border border-gray-200 rounded-md px-3 py-2">
+        <span class="font-semibold text-gray-700" id="marker-total-count">{{ case.markers.count }}</span> marker<span id="marker-total-plural">{{ case.markers.count|pluralize }}</span> total
+      </div>
+    </div>
+
+    <!-- Image tabs -->
+    <div class="border-b border-gray-200 mb-4">
+      <nav class="flex gap-1 overflow-x-auto" aria-label="Image views">
+        {% for key, cfg in image_items.items %}
+          <button type="button"
+                  class="image-tab px-4 py-2.5 text-sm font-medium font-display whitespace-nowrap border-b-2 transition-colors {% if forloop.first %}border-brand-700 text-brand-800{% else %}border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300{% endif %}"
+                  data-image-key="{{ key }}">
+            {{ cfg.label }}
+            <span class="ml-1.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-bold
+              {% if forloop.first %}bg-brand-100 text-brand-800{% else %}bg-gray-100 text-gray-600{% endif %}"
+              data-count-for="{{ key }}">{{ markers_by_image|get_item:key|length|default:0 }}</span>
+          </button>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <!-- Image panel -->
+      <div class="lg:col-span-3">
+        {% for key, cfg in image_items.items %}
+          <div class="image-pane {% if not forloop.first %}hidden{% endif %}" data-pane="{{ key }}">
+            <div class="image-panel border border-gray-200 rounded-lg bg-gray-50 overflow-hidden" id="panel-{{ key }}">
+              <img src="{% static cfg.file %}" alt="{{ cfg.label }}" class="select-none" draggable="false">
+              <div class="marker-layer" data-layer="{{ key }}" data-image-key="{{ key }}">
+                <!-- pins rendered by JS -->
+              </div>
+            </div>
+            <p class="mt-2 text-xs text-gray-500 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              Click anywhere on the image to place a marker.
+            </p>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Marker form + list -->
+      <div class="lg:col-span-2">
+        <div id="marker-form-wrap" class="hidden mb-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-semibold text-gray-900 text-sm">New marker</h3>
+            <button type="button" id="cancel-marker-btn" class="text-xs text-gray-500 hover:text-gray-800 px-2 py-1 rounded hover:bg-white">Cancel</button>
+          </div>
+          <p class="text-xs text-gray-600 mb-3">
+            Position: <span id="marker-pos-label" class="font-mono text-brand-800"></span>
+            <span class="text-gray-400 ml-1">(on <span id="marker-image-label"></span>)</span>
+          </p>
+          <form id="marker-form"
+                hx-post="{% url 'marker_add' case.pk %}"
+                hx-target="#marker-list-container"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            {{ marker_form.image_key }}
+            {{ marker_form.x_percent }}
+            {{ marker_form.y_percent }}
+            <div class="space-y-3">
+              <div>
+                <label class="field-label" for="id_name">Marker name / finding <span class="text-red-500">*</span></label>
+                {{ marker_form.name }}
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="field-label" for="id_size">Size</label>
+                  {{ marker_form.size }}
+                </div>
+                <div>
+                  <label class="field-label" for="id_grade">Class / Grade</label>
+                  {{ marker_form.grade }}
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="id_details">Details</label>
+                {{ marker_form.details }}
+              </div>
+              <div id="marker-form-errors" class="text-sm text-red-700"></div>
+              <button type="submit" class="btn-primary w-full justify-center text-sm">
+                Save marker
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="marker-prompt" class="mb-4 rounded-xl border border-dashed border-gray-300 bg-stone-50 p-4 text-center">
+          <div class="text-gray-400 mb-1">
+            <svg class="w-8 h-8 mx-auto" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-7-10a7 7 0 1114 0c0 5.5-7 10-7 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+          </div>
+          <p class="text-sm text-gray-600 font-medium">No point selected</p>
+          <p class="text-xs text-gray-500 mt-1">Click on the image to place a marker.</p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-display font-semibold text-gray-900 text-sm">Markers on this view</h3>
+            <span class="text-xs text-gray-500" id="marker-list-count"></span>
+          </div>
+          <div id="marker-list-container">
+            <div class="rounded-lg border border-dashed border-gray-200 bg-stone-50 px-4 py-6 text-center">
+              <p class="text-sm text-gray-500">Loading markers...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+    <a href="{% url 'case_select_type' case.pk %}" class="btn-secondary justify-center">Back</a>
+    <div class="flex flex-col sm:items-end gap-2">
+      <a href="{% url 'case_detail' case.pk %}" id="review-btn" class="btn-primary justify-center">
+        Next: Review case
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <p class="text-xs text-gray-500" id="review-hint">Markers are optional. You can continue to review now.</p>
+    </div>
+  </div>
+</div>
+
+<form style="display:none">{% csrf_token %}</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const markersByImage = {{ markers_json|safe }};
+  const imageMeta = {
+    {% for key, cfg in image_items.items %}
+      "{{ key }}": { label: "{{ cfg.label }}" },
+    {% endfor %}
+  };
+  const markerListUrlTemplate = "{% url 'marker_list_partial' case.pk 'IMAGE_KEY_PLACEHOLDER' %}";
+
+  let activeImageKey = Object.keys(imageMeta)[0];
+
+  function getMarkersFor(key) { return markersByImage.filter(m => m.image_key === key); }
+  function escapeHtml(s) {
+    return (s || '').replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function renderPins(imageKey) {
+    const layer = document.querySelector('[data-layer="' + imageKey + '"]');
+    if (!layer) return;
+    const markers = getMarkersFor(imageKey);
+    layer.innerHTML = markers.map((m, idx) => {
+      return '<button type="button" class="marker-pin" data-marker-id="' + m.id + '" data-image-key="' + imageKey + '" '
+        + 'style="left:' + m.x_percent + '%; top:' + m.y_percent + '%;" '
+        + 'title="' + escapeHtml(m.name) + '" aria-label="Marker ' + (idx+1) + ': ' + escapeHtml(m.name) + '">'
+        + '<div class="pin-dot"><span>' + (idx + 1) + '</span></div>'
+        + '</button>';
+    }).join('');
+    layer.querySelectorAll('.marker-pin').forEach(pin => {
+      pin.addEventListener('click', function(e) {
+        e.stopPropagation();
+        highlightMarker(this.getAttribute('data-marker-id'));
+      });
+    });
+  }
+
+  function renderAllPins() { Object.keys(imageMeta).forEach(renderPins); updateCounts(); }
+
+  function updateCounts() {
+    let total = 0;
+    Object.keys(imageMeta).forEach(key => {
+      const count = getMarkersFor(key).length;
+      total += count;
+      const el = document.querySelector('[data-count-for="' + key + '"]');
+      if (el) el.textContent = count;
+      const tab = document.querySelector('.image-tab[data-image-key="' + key + '"]');
+      if (tab) {
+        const badge = tab.querySelector('[data-count-for]');
+        if (badge) {
+          badge.className = 'ml-1.5 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[10px] font-bold ' +
+            (key === activeImageKey ? 'bg-brand-100 text-brand-800' : 'bg-gray-100 text-gray-600');
+        }
+      }
+    });
+    const totalEl = document.getElementById('marker-list-count');
+    if (totalEl) {
+      const c = getMarkersFor(activeImageKey).length;
+      totalEl.textContent = c + ' item' + (c === 1 ? '' : 's');
+    }
+    const totalCount = document.getElementById('marker-total-count');
+    if (totalCount) totalCount.textContent = total;
+    const totalPlural = document.getElementById('marker-total-plural');
+    if (totalPlural) totalPlural.textContent = total === 1 ? '' : 's';
+  }
+
+  function setActiveImage(key) {
+    activeImageKey = key;
+    document.querySelectorAll('.image-pane').forEach(p => p.classList.toggle('hidden', p.getAttribute('data-pane') !== key));
+    document.querySelectorAll('.image-tab').forEach(tab => {
+      const isActive = tab.getAttribute('data-image-key') === key;
+      tab.classList.toggle('border-brand-700', isActive);
+      tab.classList.toggle('text-brand-800', isActive);
+      tab.classList.toggle('border-transparent', !isActive);
+      tab.classList.toggle('text-gray-500', !isActive);
+    });
+    updateCounts();
+    hideMarkerForm();
+    refreshMarkerList(key);
+  }
+
+  function refreshMarkerList(imageKey) {
+    const url = markerListUrlTemplate.replace('IMAGE_KEY_PLACEHOLDER', imageKey);
+    fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(r => r.text())
+      .then(html => {
+        document.getElementById('marker-list-container').innerHTML = html;
+        htmx.process(document.getElementById('marker-list-container'));
+        wireMarkerListClicks();
+      });
+  }
+
+  function showMarkerForm(imageKey, x, y) {
+    document.getElementById('id_image_key').value = imageKey;
+    document.getElementById('id_x_percent').value = x.toFixed(2);
+    document.getElementById('id_y_percent').value = y.toFixed(2);
+    document.getElementById('marker-pos-label').textContent = x.toFixed(1) + '%, ' + y.toFixed(1) + '%';
+    document.getElementById('marker-image-label').textContent = imageMeta[imageKey].label;
+    document.getElementById('marker-form-wrap').classList.remove('hidden');
+    document.getElementById('marker-prompt').classList.add('hidden');
+    document.getElementById('marker-form-errors').innerHTML = '';
+    document.getElementById('id_name').focus();
+    showPendingPin(imageKey, x, y);
+  }
+
+  function hideMarkerForm() {
+    document.getElementById('marker-form-wrap').classList.add('hidden');
+    document.getElementById('marker-prompt').classList.remove('hidden');
+    document.getElementById('marker-form').reset();
+    document.getElementById('marker-form-errors').innerHTML = '';
+    removePendingPin();
+  }
+
+  function showPendingPin(imageKey, x, y) {
+    removePendingPin();
+    const layer = document.querySelector('[data-layer="' + imageKey + '"]');
+    if (!layer) return;
+    const pin = document.createElement('div');
+    pin.className = 'marker-pin active';
+    pin.id = 'pending-pin';
+    pin.style.left = x + '%';
+    pin.style.top = y + '%';
+    pin.innerHTML = '<div class="pin-dot"><span>+</span></div>';
+    layer.appendChild(pin);
+  }
+  function removePendingPin() { const p = document.getElementById('pending-pin'); if (p) p.remove(); }
+
+  function highlightMarker(markerId) {
+    document.querySelectorAll('.marker-pin').forEach(p => p.classList.toggle('active', p.getAttribute('data-marker-id') === String(markerId)));
+    document.querySelectorAll('[data-marker-row]').forEach(row => {
+      const match = row.getAttribute('data-marker-row') === String(markerId);
+      row.classList.toggle('ring-2', match);
+      row.classList.toggle('ring-brand-400', match);
+      row.classList.toggle('bg-brand-50', match);
+      if (match) row.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    });
+  }
+
+  function wireMarkerListClicks() {
+    document.querySelectorAll('[data-marker-row]').forEach(row => {
+      row.addEventListener('click', function(e) {
+        if (e.target.closest('form') || e.target.closest('button')) return;
+        highlightMarker(this.getAttribute('data-marker-row'));
+      });
+    });
+  }
+
+  document.querySelectorAll('.marker-layer').forEach(layer => {
+    layer.addEventListener('click', function(e) {
+      if (e.target.closest('.marker-pin')) return;
+      const rect = this.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      showMarkerForm(this.getAttribute('data-image-key'), x, y);
+    });
+  });
+
+  document.querySelectorAll('.image-tab').forEach(tab => {
+    tab.addEventListener('click', function() { setActiveImage(this.getAttribute('data-image-key')); });
+  });
+
+  document.getElementById('cancel-marker-btn').addEventListener('click', hideMarkerForm);
+
+  document.body.addEventListener('htmx:afterSwap', function(evt) {
+    if (evt.detail.target && evt.detail.target.id === 'marker-list-container') {
+      syncMarkersFromDOM();
+      renderAllPins();
+      hideMarkerForm();
+      wireMarkerListClicks();
+    }
+  });
+
+  document.body.addEventListener('htmx:responseError', function(evt) {
+    if (evt.detail.target && evt.detail.target.id === 'marker-list-container') {
+      document.getElementById('marker-form-errors').innerHTML = evt.detail.xhr.responseText || 'Could not save marker. Please check the fields.';
+      if (window.showToast) window.showToast('danger', 'Could not save marker. Please check the fields.');
+    }
+  });
+
+  function syncMarkersFromDOM() {
+    const container = document.getElementById('marker-list-container');
+    const listEl = container.querySelector('[data-marker-list-for]');
+    if (!listEl) return;
+    const imageKey = listEl.getAttribute('data-marker-list-for');
+    for (let i = markersByImage.length - 1; i >= 0; i--) {
+      if (markersByImage[i].image_key === imageKey) markersByImage.splice(i, 1);
+    }
+    listEl.querySelectorAll('[data-marker-json]').forEach(el => {
+      try { markersByImage.push(JSON.parse(el.getAttribute('data-marker-json'))); } catch(e) {}
+    });
+  }
+
+  renderAllPins();
+  refreshMarkerList(activeImageKey);
+  wireMarkerListClicks();
+})();
+</script>
+{% endblock %}

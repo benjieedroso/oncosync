@@ -1,0 +1,14 @@
+﻿{% extends "base.html" %}
+{% block title %}Shared case unavailable - OncoSync{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto py-12">
+  <div class="card p-8 text-center">
+    <div class="mx-auto w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mb-4">
+      <svg class="w-7 h-7 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+    </div>
+    <h1 class="font-display text-xl font-semibold text-gray-900">Case not available yet</h1>
+    <p class="mt-2 text-sm text-gray-600">This case record is not complete. It can be shared only after markers/findings have been added.</p>
+    <p class="mt-4 text-xs text-gray-500">If you are the clinician, sign in and add at least one marker to complete the case.</p>
+  </div>
+</div>
+{% endblock %}

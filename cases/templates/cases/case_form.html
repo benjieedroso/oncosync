@@ -1,0 +1,226 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ title }} - OncoSync{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="mb-4">
+    <a href="{% if case %}{% url 'case_markers' case.pk %}{% else %}{% url 'case_list' %}{% endif %}" class="inline-flex items-center text-sm text-gray-600 hover:text-brand-700 mb-2">
+      <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7"/></svg>
+      Back
+    </a>
+    <h1 class="font-display text-2xl font-bold text-gray-900">Patient &amp; plans</h1>
+  </div>
+
+  <!-- Stepper -->
+  <div class="mb-5 grid grid-cols-3 gap-1.5 text-[11px] sm:text-xs font-medium font-display">
+    <div class="rounded-md border border-brand-700 bg-brand-700 text-white px-2 py-2 text-center">1. Patient</div>
+    <div class="rounded-md border border-gray-200 bg-white text-gray-500 px-2 py-2 text-center">2. Case type</div>
+    <div class="rounded-md border border-gray-200 bg-white text-gray-500 px-2 py-2 text-center">3. Markers</div>
+  </div>
+
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    <!-- Patient details -->
+    <div class="card p-5 sm:p-6">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-800 flex items-center justify-center text-sm font-bold font-display">1</div>
+        <div>
+          <h2 class="font-display text-lg font-semibold text-gray-900">Patient information</h2>
+          <p class="text-xs text-gray-500">Enter the patient’s basic details.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label for="{{ form.mrn.id_for_label }}" class="field-label">{{ form.mrn.label }} <span class="text-red-500">*</span></label>
+          {{ form.mrn }}
+          {% if form.mrn.errors %}<p class="field-error">{{ form.mrn.errors|striptags }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.patient_name.id_for_label }}" class="field-label">{{ form.patient_name.label }} <span class="text-red-500">*</span></label>
+          {{ form.patient_name }}
+          {% if form.patient_name.errors %}<p class="field-error">{{ form.patient_name.errors|striptags }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <label for="{{ form.clinical_notes.id_for_label }}" class="field-label">{{ form.clinical_notes.label }}</label>
+        {{ form.clinical_notes }}
+        {% if form.clinical_notes.errors %}<p class="field-error">{{ form.clinical_notes.errors|striptags }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Plans -->
+    <div class="card p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <h2 class="font-display text-base font-semibold text-gray-900">Treatment plans</h2>
+        <button type="button" id="add-plan-btn" class="text-sm font-semibold text-brand-700 hover:text-brand-900 px-3 py-1.5 rounded-md hover:bg-brand-50 border border-brand-200 transition-colors">
+          + Add plan
+        </button>
+      </div>
+
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+          {{ formset.non_form_errors }}
+        </div>
+      {% endif %}
+
+      <div id="plan-forms" class="space-y-4">
+        {% for pform in formset %}
+          <div class="plan-form rounded-xl border border-gray-200 bg-stone-50/60 p-4" data-plan-form>
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="plan-badge inline-flex items-center justify-center min-w-[3.25rem] h-7 px-2 rounded-md bg-brand-800 text-white text-xs font-bold font-display">Plan A</span>
+                <span class="text-xs text-gray-500">Treatment option</span>
+              </div>
+              <div class="flex items-center gap-3">
+                {% if pform.instance.pk %}
+                  <label class="inline-flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+                    {{ pform.DELETE }}
+                    <span>Remove</span>
+                  </label>
+                {% else %}
+                  <button type="button" class="remove-plan-btn text-xs text-gray-500 hover:text-red-600 px-2 py-1 rounded hover:bg-red-50">Remove</button>
+                {% endif %}
+              </div>
+            </div>
+
+            {% for hidden in pform.hidden_fields %}{{ hidden }}{% endfor %}
+
+            <div class="grid grid-cols-1 gap-4">
+              <div>
+                <label class="field-label" for="{{ pform.title.id_for_label }}">Title</label>
+                {{ pform.title }}
+                {% if pform.title.errors %}<p class="field-error">{{ pform.title.errors|striptags }}</p>{% endif %}
+              </div>
+              <div>
+                <label class="field-label" for="{{ pform.details.id_for_label }}">Details</label>
+                {{ pform.details }}
+                {% if pform.details.errors %}<p class="field-error">{{ pform.details.errors|striptags }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Empty form template for JS cloning -->
+      <template id="empty-plan-form">
+        <div class="plan-form rounded-xl border border-gray-200 bg-stone-50/60 p-4" data-plan-form>
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="plan-badge inline-flex items-center justify-center min-w-[3.25rem] h-7 px-2 rounded-md bg-brand-800 text-white text-xs font-bold font-display">Plan</span>
+              <span class="text-xs text-gray-500">Treatment option</span>
+            </div>
+            <button type="button" class="remove-plan-btn text-xs text-gray-500 hover:text-red-600 px-2 py-1 rounded hover:bg-red-50">Remove</button>
+          </div>
+          {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+          <div class="grid grid-cols-1 gap-4">
+            <div>
+              <label class="field-label" for="{{ formset.empty_form.title.id_for_label }}">Title</label>
+              {{ formset.empty_form.title }}
+            </div>
+            <div>
+              <label class="field-label" for="{{ formset.empty_form.details.id_for_label }}">Details</label>
+              {{ formset.empty_form.details }}
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <p class="mt-4 text-xs text-gray-500">Leave unused plans blank and they won’t be saved. Labels are assigned automatically in order.</p>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+      <a href="{% url 'case_list' %}" class="btn-secondary justify-center">Cancel</a>
+      <button type="submit" class="btn-primary justify-center">
+        {{ submit_label }}
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  const prefix = 'plans';
+  const totalInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+  const container = document.getElementById('plan-forms');
+  const template = document.getElementById('empty-plan-form');
+  const addBtn = document.getElementById('add-plan-btn');
+
+  function letterForIndex(i) {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    if (i < 26) return letters[i];
+    return letters[Math.floor(i / 26) - 1] + letters[i % 26];
+  }
+
+  function visibleForms() {
+    return Array.from(container.querySelectorAll('[data-plan-form]')).filter(f => f.style.display !== 'none');
+  }
+
+  function updateBadges() {
+    const forms = visibleForms();
+    forms.forEach((el, i) => {
+      const badge = el.querySelector('.plan-badge');
+      if (badge) badge.textContent = 'Plan ' + letterForIndex(i);
+    });
+  }
+
+  function wireRemove(btn) {
+    btn.addEventListener('click', function() {
+      const form = btn.closest('[data-plan-form]');
+      if (!form) return;
+      const del = form.querySelector('input[type="checkbox"][name$="-DELETE"]');
+      if (del) {
+        del.checked = true;
+        form.style.display = 'none';
+      } else {
+        form.remove();
+        renumber();
+      }
+      updateBadges();
+    });
+  }
+
+  function renumber() {
+    const forms = container.querySelectorAll('[data-plan-form]');
+    forms.forEach((form, index) => {
+      form.querySelectorAll('input, textarea, select, label').forEach(el => {
+        if (el.name) el.name = el.name.replace(new RegExp(prefix + '-\\d+-'), prefix + '-' + index + '-');
+        if (el.id) el.id = el.id.replace(new RegExp('id_' + prefix + '-\\d+-'), 'id_' + prefix + '-' + index + '-');
+        if (el.htmlFor) el.htmlFor = el.htmlFor.replace(new RegExp('id_' + prefix + '-\\d+-'), 'id_' + prefix + '-' + index + '-');
+      });
+    });
+    totalInput.value = forms.length;
+  }
+
+  addBtn.addEventListener('click', function() {
+    const index = parseInt(totalInput.value, 10);
+    const html = template.innerHTML.replace(/__prefix__/g, index);
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = html.trim();
+    const node = wrapper.firstElementChild;
+    container.appendChild(node);
+    totalInput.value = index + 1;
+    const removeBtn = node.querySelector('.remove-plan-btn');
+    if (removeBtn) wireRemove(removeBtn);
+    updateBadges();
+    node.scrollIntoView({behavior: 'smooth', block: 'center'});
+    const title = node.querySelector('input[name$="-title"]');
+    if (title) title.focus();
+  });
+
+  container.querySelectorAll('.remove-plan-btn').forEach(wireRemove);
+  updateBadges();
+})();
+</script>
+{% endblock %}

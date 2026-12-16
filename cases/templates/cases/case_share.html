@@ -1,0 +1,125 @@
+﻿{% extends "base.html" %}
+{% load static %}
+{% load case_extras %}
+{% block title %}{{ case.patient_name }} (Shared) - OncoSync{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <div class="flex items-center gap-2 mb-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold">Shared read-only view</span>
+        {% if case.case_type == 'breast' %}
+          <span class="badge badge-breast">Breast</span>
+        {% else %}
+          <span class="badge badge-thyroid">Thyroid</span>
+        {% endif %}
+      </div>
+      <h1 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">{{ case.patient_name }}</h1>
+      <p class="text-sm text-gray-600 mt-1">MRN: <span class="font-mono font-medium text-gray-800">{{ case.mrn }}</span>
+        <span class="text-gray-300 mx-2">|</span>
+        {{ case.created_at|date:"M j, Y" }}
+      </p>
+    </div>
+    <div class="no-print">
+      <button onclick="window.print()" class="btn-secondary">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="space-y-6">
+      <div class="card p-5">
+        <h2 class="font-display font-semibold text-gray-900 text-base mb-4">Patient details</h2>
+        <dl class="space-y-3 text-sm">
+          <div class="flex justify-between gap-4"><dt class="text-gray-500">MRN</dt><dd class="font-mono font-medium text-gray-900">{{ case.mrn }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-gray-500">Name</dt><dd class="font-medium text-gray-900 text-right">{{ case.patient_name }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-gray-500">Type</dt><dd>{{ case.get_case_type_display }}</dd></div>
+        </dl>
+        {% if case.clinical_notes %}
+          <div class="mt-4 pt-4 border-t border-gray-100">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Clinical notes</p>
+            <p class="text-sm text-gray-700 whitespace-pre-line">{{ case.clinical_notes }}</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="card p-5">
+        <h2 class="font-display font-semibold text-gray-900 text-base mb-4">Treatment plans</h2>
+        {% if case.plans.all %}
+          <div class="space-y-3">
+            {% for plan in case.plans.all %}
+              <div class="rounded-lg border border-gray-200 bg-stone-50/70 p-3">
+                <div class="flex items-start gap-2">
+                  <span class="inline-flex items-center justify-center min-w-[3.25rem] px-2 py-1 rounded bg-brand-800 text-white text-[11px] font-bold font-display">{{ plan.label }}</span>
+                  <div>
+                    {% if plan.title %}<p class="font-semibold text-gray-900 text-sm">{{ plan.title }}</p>{% endif %}
+                    {% if plan.details %}<p class="text-sm text-gray-700 mt-0.5 whitespace-pre-line">{{ plan.details }}</p>{% endif %}
+                    {% if not plan.title and not plan.details %}<p class="text-sm text-gray-400 italic">No details</p>{% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-sm text-gray-500 italic">No plans recorded.</p>
+        {% endif %}
+      </div>
+
+      <div class="card p-5">
+        <h2 class="font-display font-semibold text-gray-900 text-base mb-3">Share link</h2>
+        <img src="{{ qr_data_uri }}" alt="QR code" class="w-36 h-36 border border-gray-200 rounded-lg p-2 bg-white mx-auto">
+        <p class="text-[10px] text-gray-500 mt-2 break-all text-center font-mono">{{ share_url }}</p>
+      </div>
+    </div>
+
+    <div class="lg:col-span-2 space-y-6">
+      {% for key, cfg in image_items.items %}
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-semibold text-gray-900">{{ cfg.label }}</h3>
+            <span class="text-xs text-gray-500">
+              {% with mlist=markers_by_image|get_item:key %}{{ mlist|length|default:0 }} marker{{ mlist|length|default:0|pluralize }}{% endwith %}
+            </span>
+          </div>
+          <div class="image-panel border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+            <img src="{% static cfg.file %}" alt="{{ cfg.label }}" class="select-none" draggable="false">
+            <div class="marker-layer view-only" data-layer="{{ key }}">
+              {% with mlist=markers_by_image|get_item:key %}
+                {% for m in mlist %}
+                  <div class="marker-pin" style="left:{{ m.x_percent }}%; top:{{ m.y_percent }}%;" title="{{ m.name }}">
+                    <div class="pin-dot"><span>{{ forloop.counter }}</span></div>
+                  </div>
+                {% endfor %}
+              {% endwith %}
+            </div>
+          </div>
+          {% with mlist=markers_by_image|get_item:key %}
+            {% if mlist %}
+              <ul class="mt-4 divide-y divide-gray-100 border border-gray-100 rounded-lg overflow-hidden">
+                {% for m in mlist %}
+                  <li class="px-3 py-2.5 flex gap-3 text-sm">
+                    <span class="flex-shrink-0 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] font-bold">{{ forloop.counter }}</span>
+                    <div class="min-w-0">
+                      <p class="font-semibold text-gray-900">{{ m.name }}
+                        {% if m.size %}<span class="font-normal text-gray-500 ml-2">Size: {{ m.size }}</span>{% endif %}
+                        {% if m.grade %}<span class="font-normal text-gray-500 ml-2">Grade: {{ m.grade }}</span>{% endif %}
+                      </p>
+                      {% if m.details %}<p class="text-gray-600 text-xs mt-0.5 whitespace-pre-line">{{ m.details }}</p>{% endif %}
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="mt-3 text-sm text-gray-500 italic">No markers on this view.</p>
+            {% endif %}
+          {% endwith %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="mt-8 text-xs text-gray-500 text-center">This is a read-only shared view from OncoSync. For authorized clinical use only.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+﻿{% load static %}
+<div data-marker-list-for="{{ image_key }}">
+  {% if markers %}
+    <ul class="space-y-2">
+      {% for m in markers %}
+        <li class="group rounded-lg border border-gray-200 bg-white p-3 hover:border-brand-200 transition-colors cursor-pointer"
+            data-marker-row="{{ m.id }}"
+            data-marker-json='{"id":{{ m.id }},"image_key":"{{ m.image_key }}","x_percent":{{ m.x_percent }},"y_percent":{{ m.y_percent }},"name":"{{ m.name|escapejs }}","size":"{{ m.size|escapejs }}","details":"{{ m.details|escapejs }}","grade":"{{ m.grade|escapejs }}"}'>
+          <div class="flex items-start gap-3">
+            <div class="flex-shrink-0 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold font-display">
+              {{ forloop.counter }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <p class="font-semibold text-gray-900 text-sm leading-tight">{{ m.name }}</p>
+                <form method="post"
+                      hx-post="{% url 'marker_delete' case.pk m.id %}"
+                      hx-target="#marker-list-container"
+                      hx-swap="innerHTML"
+                      class="no-print">
+                  {% csrf_token %}
+                  <button type="button" class="text-gray-400 hover:text-red-600 p-0.5 rounded" title="Delete marker" onclick="openConfirmModal('Delete marker', 'Remove this marker?', this.closest('form'))">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                  </button>
+                </form>
+              </div>
+              <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600">
+                {% if m.size %}<span><span class="text-gray-400">Size:</span> {{ m.size }}</span>{% endif %}
+                {% if m.grade %}<span><span class="text-gray-400">Grade:</span> {{ m.grade }}</span>{% endif %}
+              </div>
+              {% if m.details %}
+                <p class="mt-1.5 text-xs text-gray-700 whitespace-pre-line">{{ m.details }}</p>
+              {% endif %}
+            </div>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="rounded-lg border border-dashed border-gray-200 bg-stone-50 px-4 py-6 text-center">
+      <p class="text-sm text-gray-500">No markers on this view yet.</p>
+      <p class="text-xs text-gray-400 mt-1">Click the image to add one.</p>
+    </div>
+  {% endif %}
+</div>
