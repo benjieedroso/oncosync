@@ -3,6 +3,7 @@ import io
 import json
 
 import qrcode
+import qrcode.image.svg
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -43,11 +44,12 @@ def images_for_case(case):
 
 
 def _qr_data_uri(url):
-    img = qrcode.make(url)
+    # Pure-Python SVG factory: works without Pillow / native image libraries.
+    img = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage)
     buf = io.BytesIO()
-    img.save(buf, format='PNG')
+    img.save(buf)
     b64 = base64.b64encode(buf.getvalue()).decode('ascii')
-    return f"data:image/png;base64,{b64}"
+    return f"data:image/svg+xml;base64,{b64}"
 
 
 def _sync_plan_labels(case):

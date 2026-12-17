@@ -94,7 +94,11 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
 # Install dependencies
-python -m pip install django pillow qrcode
+python -m pip install -r requirements.txt
+
+# PostgreSQL connection (defaults to localhost:5432 / oncosync; set DB_SSLMODE=disable for local non-TLS Postgres)
+$env:DB_PASSWORD='oncosync'
+$env:DB_SSLMODE='disable'
 
 # Apply migrations
 python manage.py migrate
@@ -108,12 +112,27 @@ python manage.py runserver
 
 Then open **http://127.0.0.1:8000/** and sign in with your superuser credentials.
 
-### Environment Variables (optional, for production)
+### Environment Variables
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DJANGO_SECRET_KEY` | `django-insecure-change-me...` | Secret key |
+| `DJANGO_SECRET_KEY` | `django-insecure-change-me...` | Secret key — set a long random value in production |
 | `DJANGO_DEBUG` | `1` | Set to `0` in production |
-| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,testserver` | Comma-separated allowed hosts |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,testserver,.wasmer.app` | Comma-separated allowed hosts |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | (empty) | Comma-separated origins, e.g. `https://oncosync.wasmer.app` |
+| `DJANGO_SECURE_SSL_REDIRECT` | `1` when `DEBUG=0` | Set to `0` only for plain-HTTP testing |
+| `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL host and port (Wasmer injects these) |
+| `DB_NAME` | `oncosync` | Database name |
+| `DB_USER` / `DB_USERNAME` | `oncosync` | Database user (Wasmer injects `DB_USERNAME`) |
+| `DB_PASSWORD` | (empty) | Database password |
+| `DB_SSLMODE` | `require` | PostgreSQL SSL mode (`disable` for local non-TLS Postgres) |
+
+## Deploy to Wasmer Edge
+
+1. Push this repo to GitHub (`benjieedroso/oncosync`). Wasmer detects Python via `requirements.txt` and `.python-version` (3.13).
+2. In the Wasmer dashboard open the app → **Databases** → **Add database** → choose engine **PostgreSQL** (MySQL is the default — do not leave it on MySQL), region `fr-roub1`. Wasmer injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`.
+3. Set app secrets/env: `DJANGO_SECRET_KEY` (long random string), `DJANGO_DEBUG=0`, optionally `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` for a custom domain (defaults already allow `.wasmer.app`).
+4. Deploy. Wasmer runs `collectstatic` and Django migrations automatically; `config.wsgi:app` is the WSGI entry point.
+5. Create the admin user after the first deploy (Wasmer app shell/SSH): `python manage.py createsuperuser`.
 
 ---
 
@@ -169,9 +188,9 @@ oncosync/
 ## Notes
 - The share link is a **public read-only page** (anyone with the token link can view). Treat it as sensitive clinical data.
 - Default diagram images are bundled in `cases/static/cases/images/defaults/`.
-- `db.sqlite3` is gitignored and not committed.
-- For production, set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, configure HTTPS, and serve static files properly.
-- GitHub publish is pending (local commits only; no remote/auth configured).
+- `db.sqlite3` is gitignored and no longer used — the app stores data in PostgreSQL.
+- For production, set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, the Wasmer database variables, and HTTPS.
+- Deployed on Wasmer Edge; see [Deploy to Wasmer Edge](#deploy-to-wasmer-edge).
 
 ---
 
