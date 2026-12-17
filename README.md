@@ -113,6 +113,12 @@ python manage.py runserver
 Then open **http://127.0.0.1:8000/** and sign in with your superuser credentials.
 
 ### Environment Variables
+`config/settings.py` loads `KEY=VALUE` lines from a local `.env` file automatically (real environment variables take precedence). Copy `.env.example` to `.env` and fill in the values:
+
+```powershell
+Copy-Item .env.example .env
+```
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `DJANGO_SECRET_KEY` | `django-insecure-change-me...` | Secret key — set a long random value in production |
