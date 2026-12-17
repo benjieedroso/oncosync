@@ -76,9 +76,9 @@ OncoSync is a clinical case-record application for documenting breast and thyroi
 
 ## Tech Stack
 - Python / Django (latest)
-- SQLite (default database)
+- PostgreSQL (PostgreSQL only — no SQLite)
 - Django templates + Tailwind CSS (CDN) + HTMX
-- Pillow + qrcode for QR code generation
+- `qrcode` (pure-Python SVG output, no Pillow needed)
 - PWA: manifest + service worker (installable)
 - Built-in Django auth
 
@@ -131,8 +131,24 @@ Then open **http://127.0.0.1:8000/** and sign in with your superuser credentials
 1. Push this repo to GitHub (`benjieedroso/oncosync`). Wasmer detects Python via `requirements.txt` and `.python-version` (3.13).
 2. In the Wasmer dashboard open the app → **Databases** → **Add database** → choose engine **PostgreSQL** (MySQL is the default — do not leave it on MySQL), region `fr-roub1`. Wasmer injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD`.
 3. Set app secrets/env: `DJANGO_SECRET_KEY` (long random string), `DJANGO_DEBUG=0`, optionally `DJANGO_ALLOWED_HOSTS` / `DJANGO_CSRF_TRUSTED_ORIGINS` for a custom domain (defaults already allow `.wasmer.app`).
-4. Deploy. Wasmer runs `collectstatic` and Django migrations automatically; `config.wsgi:app` is the WSGI entry point.
+4. Deploy. Anybuild auto-detects Django and runs `collectstatic` at build time and migrations after deploy; `config.wsgi:app` is the WSGI entry point.
 5. Create the admin user after the first deploy (Wasmer app shell/SSH): `python manage.py createsuperuser`.
+
+### Build / install / start commands (if asked by Wasmer)
+
+Anybuild normally detects these automatically. If your Wasmer app config asks for them, use:
+
+| Step | Command |
+|------|---------|
+| **Install** | `pip install -r requirements.txt` |
+| **Build** | `python manage.py collectstatic --noinput` |
+| **Start** | `uvicorn config.wsgi:app --interface=wsgi --host 0.0.0.0 --port $PORT` |
+| **After deploy / release** | `python manage.py migrate --noinput` |
+
+Notes:
+- `requirements.txt` pins `psycopg[binary]==3.3.4`. Anybuild installs for the `wasix_wasm32` target and pulls the WASIX-built `psycopg-binary` wheel (which bundles `libpq`). Keep the `[binary]` extra — plain `psycopg` fails on WASIX with `no pq wrapper available` because there is no system `libpq`.
+- Do **not** add the WASIX registry URL to `requirements.txt`; Anybuild adds it automatically.
+- `uvicorn` is added by Anybuild for Django projects; start is on `0.0.0.0:$PORT`.
 
 ---
 
