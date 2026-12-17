@@ -136,17 +136,18 @@ Then open **http://127.0.0.1:8000/** and sign in with your superuser credentials
 
 ### Build / install / start commands (if asked by Wasmer)
 
-Anybuild normally detects these automatically. If your Wasmer app config asks for them, use:
+Anybuild detects these automatically. If your Wasmer app config has override fields, use:
 
-| Step | Command |
-|------|---------|
-| **Install** | `pip install -r requirements.txt` |
-| **Build** | `python manage.py collectstatic --noinput` |
-| **Start** | `uvicorn config.wsgi:app --interface=wsgi --host 0.0.0.0 --port $PORT` |
-| **After deploy / release** | `python manage.py migrate --noinput` |
+| Step | Value |
+|------|-------|
+| **Install** | **Leave empty** (auto-detected). If a value is mandatory, use `uv init`. |
+| **Build** | `python manage.py collectstatic --noinput` (or leave empty) |
+| **Start** | `uvicorn config.wsgi:app --interface=wsgi --host 0.0.0.0 --port $PORT` (or leave empty) |
+| **After deploy / release** | `python manage.py migrate` (or leave empty) |
 
 Notes:
-- `requirements.txt` pins `psycopg[binary]==3.3.4`. Anybuild installs for the `wasix_wasm32` target and pulls the WASIX-built `psycopg-binary` wheel (which bundles `libpq`). Keep the `[binary]` extra — plain `psycopg` fails on WASIX with `no pq wrapper available` because there is no system `libpq`.
+- **Do not set `pip install -r requirements.txt` as the Install override.** Anybuild's override replaces its `uv init` step and runs *before* the repo is copied into the image, so it fails with `Could not open requirements file: ... 'requirements.txt'`. Anybuild installs dependencies itself when the Install field is empty.
+- `requirements.txt` pins `psycopg[binary]==3.3.4`. Anybuild installs for the `wasix_wasm32` target and pulls the WASIX-built `psycopg-binary` wheel (which bundles `libpq`). Keep the `[binary]` extra — plain `psycopg` fails on WASIX with `no pq wrapper available`.
 - Do **not** add the WASIX registry URL to `requirements.txt`; Anybuild adds it automatically.
 - `uvicorn` is added by Anybuild for Django projects; start is on `0.0.0.0:$PORT`.
 
