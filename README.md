@@ -124,7 +124,7 @@ Copy-Item .env.example .env
 | `DJANGO_SECRET_KEY` | `django-insecure-change-me...` | Secret key — set a long random value in production |
 | `DJANGO_DEBUG` | `1` | Set to `0` in production |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,testserver,.wasmer.app` | Comma-separated allowed hosts |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | (empty) | Comma-separated origins, e.g. `https://oncosync.wasmer.app` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://oncosync.wasmer.app`, `https://*.wasmer.app` | Extra comma-separated origins (scheme + host), e.g. `https://oncosync.example.com`; the defaults are always included |
 | `DJANGO_SECURE_SSL_REDIRECT` | `1` when `DEBUG=0` | Set to `0` only for plain-HTTP testing |
 | `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL host and port (Wasmer injects these) |
 | `DB_NAME` | `oncosync` | Database name |
